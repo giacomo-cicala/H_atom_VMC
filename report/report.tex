@@ -1,0 +1,185 @@
+\documentclass[12pt,a4paper,english]{article}
+\usepackage[english]{babel}
+\usepackage[a4paper, margin=1.97cm]{geometry}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{physics}
+\usepackage{placeins}
+\usepackage[hidelinks,linktoc=all]{hyperref}
+\usepackage[english]{cleveref}
+
+\graphicspath{{./images/}}
+
+\title{Computational Physics Laboratory Report:\\The 2-D Ising Model}
+\author{Giacomo Cicala}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This report analyzes the behavior of a spin lattice in the absence of an external magnetic field, as described by the Ising model:
+\begin{equation}
+    E = -J \sum_{\langle i,j \rangle} s_i s_j
+\end{equation}
+where $s_i = \pm 1$ and the spins are arranged on a two-dimensional square lattice with dimensions $L \times L = 30 \times 30$. The system is studied in the canonical ensemble at several temperatures using Monte Carlo simulations, the Metropolis algorithm with single-spin-flip dynamics, and periodic boundary conditions (PBC).
+
+The macroscopic quantities monitored as the system evolves toward equilibrium include:
+
+\begin{itemize}
+    \item \textbf{Mean magnetization per spin:}
+          \begin{equation}
+              \frac{\langle M \rangle}{N} = \frac{1}{N} \left\langle \sum_{i=1}^{N} s_i \right\rangle
+          \end{equation}
+
+    \item \textbf{Mean absolute magnetization per spin:}
+          \begin{equation}
+              \frac{\langle |M| \rangle}{N} = \frac{1}{N} \left\langle \left| \sum_{i=1}^{N} s_i \right| \right\rangle
+          \end{equation}
+
+    \item \textbf{Mean internal energy per spin:}
+          \begin{equation}
+              \frac{\langle E \rangle}{N} = -\frac{J}{N} \left\langle \sum_{\langle i,j \rangle} s_i s_j \right\rangle
+          \end{equation}
+
+    \item \textbf{Specific heat per spin:} obtained from energy fluctuations:
+          \begin{equation}
+              c = \frac{\langle E^2 \rangle - \langle E \rangle^2}{k_B T^2 N}
+          \end{equation}
+
+    \item \textbf{Magnetic susceptibility per spin:} obtained from magnetization fluctuations:
+          \begin{equation}
+              \tilde{\chi} = \frac{\langle M^2 \rangle - \langle |M| \rangle^2}{k_B T N}
+          \end{equation}
+\end{itemize}
+
+\section{Objectives}
+The simulation is divided into five main tasks:
+
+\begin{enumerate}
+    \item \textbf{Energy and magnetization with single flips:} Study the mean energy per spin $\langle E \rangle / N$ and the mean magnetization $\langle M \rangle / N$ (and its absolute value) as functions of temperature $T$, from $1$ to $4$ in steps of $\Delta T = 0.05$ (in internal units $J=k_B=1$). For this task, a Monte Carlo step is a single attempted spin flip ($N_{\text{tot}}=900,000$ total steps).
+
+    \item \textbf{Magnetic susceptibility:} Calculate the magnetic susceptibility per spin $\tilde{\chi}$ over the same temperature range using magnetization fluctuations.
+
+    \item \textbf{Specific heat:} Calculate the specific heat per spin $c$ with two independent methods: energy fluctuations and the numerical derivative $\pdv{\ev{E}}{T}$.
+
+    \item \textbf{Energy and magnetization with complete sweeps:} Repeat the calculation of $\langle E \rangle / N$ and $\langle M \rangle / N$, defining a Monte Carlo step as one sequential sweep over the full lattice, for $1000$ sweeps.
+
+    \item \textbf{Autocorrelation function:} Calculate the energy autocorrelation function $C_c(t)$ at $T = 2$, comparing single-flip dynamics with complete-sweep dynamics.
+\end{enumerate}
+
+\section{Results}
+\subsection{Energy and magnetization with single flips}
+For each temperature, the quantities of interest $A$ are calculated as time averages. The first $N_{\text{therm}}=90,000$ Monte Carlo steps are discarded for thermalization, leaving $N_{\text{mis}} = N_{\text{tot}} - N_{\text{therm}}$ measurement steps. The averages are then averaged over $N_{\text{seed}}=10$ independent seeds:
+\begin{equation}
+    \langle A\rangle = \frac{1}{N_{\text{seed}}} \sum_{s=1}^{N_{\text{seed}}} \left( \frac{1}{N_{\text{mis}} } \sum_{t =0}^{N_{\text{mis}} - 1} A^{(s)}(t) \right)
+\end{equation}
+The uncertainty at each point is
+\begin{equation}
+    \sigma_{\langle A \rangle} = \sqrt{\frac{1}{N_{\text{seed}}(N_{\text{seed}} - 1)} \sum_{s=1}^{N_{\text{seed}}} \left( \bar{A}_s - \langle A \rangle \right)^2}
+\end{equation}
+where $\bar{A}_s$ is the mean value for seed $s$.
+
+The mean magnetization is shown in absolute value because sufficiently long runs can contain global spin reversals below the critical temperature in a finite system, producing a cancellation in the signed mean. The results are summarized in \cref{fig:energy_magnetization_single_flip}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point1_energy_magnetization.pdf}
+    \caption{Mean energy per spin (left) and mean absolute magnetization per spin (right) as functions of temperature in internal units $J=k_B=1$, when one Monte Carlo step corresponds to one attempted spin flip. Results are averaged over $N_{\text{seed}} = 10$ independent simulations.}
+    \label{fig:energy_magnetization_single_flip}
+\end{figure}
+\FloatBarrier
+
+\subsection{Magnetic susceptibility}
+As stated above, the magnetic susceptibility is meaningful when the mean absolute magnetization is used. The simulation parameters are identical to those of the preceding task; the result is shown in \cref{fig:susceptibility}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point2_susceptibility.pdf}
+    \caption{Magnetic susceptibility per spin as a function of temperature (internal units $J=k_B=1$), averaged over $N_{\text{seed}} = 10$ independent simulations.}
+    \label{fig:susceptibility}
+\end{figure}
+\FloatBarrier
+
+\subsection{Specific heat}
+\Cref{fig:specific_heat} shows the specific heat as a function of temperature, calculated both from energy fluctuations and from a symmetric numerical temperature derivative.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point3_specific_heat.pdf}
+    \caption{Specific heat calculated from energy fluctuations (purple) and by numerical differentiation with respect to temperature (yellow), averaged over $N_{\text{seed}} = 10$ independent simulations.}
+    \label{fig:specific_heat}
+\end{figure}
+\FloatBarrier
+
+\subsection{Energy and magnetization with complete sweeps}
+In this task, a Monte Carlo step is one sequential sweep over the full lattice. The simulation contains $N_{\text{tot}}=1000$ sweeps and discards $N_{\text{therm}} = 200$ steps. The mean energy per spin and mean absolute magnetization per spin are shown in \cref{fig:sweep}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point4_sweep.pdf}
+    \caption{Mean energy per spin (left) and mean absolute magnetization per spin (right) as functions of temperature in internal units $J=k_B=1$, when one Monte Carlo step is a complete sweep of spin-flip attempts over the lattice. Results are averaged over $N_{\text{seed}} = 10$ independent simulations.}
+    \label{fig:sweep}
+\end{figure}
+\FloatBarrier
+
+\subsection{Energy autocorrelation}
+The energy autocorrelation function is defined as:
+\begin{equation}
+    \begin{aligned}
+        C_c(\tau) & = \frac{\ev{\delta E(t) \delta E(t + \tau)}}{\ev{(\delta E(t))^2}}                          \\
+                  & = \frac{\ev{(E(t) - \ev{E(t)})(E(t + \tau) - \ev{E(t + \tau)})}}{\ev{(E(t) - \ev{E(t)})^2}}
+        \label{eq:corr}
+    \end{aligned}
+\end{equation}
+In the stationary-state approximation $\ev{E(t)} = \ev{E(t')}= \bar{E}$, which is applicable after discarding the first $N_{\text{therm}}$ steps,
+\begin{equation}
+    \bar{E} = \frac{1}{N_{\text{mis}}} \sum_{t = 0}^{N_{\text{mis}}-1} E(t)
+\end{equation}
+and \cref{eq:corr} becomes
+\begin{equation}
+    C_c(\tau)= \frac{\frac{1}{N_{\text{mis}} - \tau} \sum_{t = 0}^{N_{\text{mis}} - \tau - 1} \left(E(t) - \bar{E}\right)\left(E(t + \tau) - \bar{E}\right)}{\frac{1}{N_{\text{mis}}} \sum_{t = 0}^{N_{\text{mis}} - 1} \left(E(t) - \bar{E}\right)^2}
+\end{equation}
+The correlation values are averaged over $N_{\text{seed}}=10$ seeds:
+\begin{equation}
+    C_c(\tau) = \frac{1}{N_{\text{seed}}} \sum_{s = 1}^{N_{\text{seed}}} C_c^{(s)}
+\end{equation}
+
+\Cref{fig:autocorrelation} compares the correlation functions obtained with the two Monte Carlo step definitions at $T=2$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point5_autocorrelation.pdf}
+    \caption{Normalized energy autocorrelation function $C_c(\tau)$ at $T = 2$ (in internal units $J = k_B = 1$), averaged over $N_{\text{seed}} = 10$ independent simulations. The single-spin-flip dynamics (blue) are compared with complete-lattice-sweep dynamics (red).}
+    \label{fig:autocorrelation}
+\end{figure}
+\FloatBarrier
+
+To calculate the autocorrelation time $\tau_c$, a linear fit was applied to the data in logarithmic scale, as shown in \cref{fig:autocorrelation_fit}. Appropriate fitting ranges give:
+\begin{itemize}
+    \item $\tau_c^{\text{flip}} = (5.562 \pm 0.007)$ sweeps for single-spin-flip dynamics
+    \item $\tau_c^{\text{sweep}} = (1.67 \pm 0.08)$ sweeps for complete-sweep dynamics
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{point5_autocorrelation_fit.pdf}
+    \caption{Normalized energy autocorrelation function $C_c(\tau)$ at $T = 2$ (in internal units $J = k_B = 1$) on a logarithmic scale, averaged over $N_{\text{seed}} = 10$ independent simulations. The dashed lines show fits for single-spin-flip dynamics (blue) and complete-sweep dynamics (red), using fitting ranges $[0,14]$ and $[0,8]$, respectively.}
+    \label{fig:autocorrelation_fit}
+\end{figure}
+\FloatBarrier
+
+The complete-sweep dynamics produce a shorter autocorrelation time because spins are updated sequentially rather than chosen randomly as in single-spin-flip dynamics.
+
+\section*{Source code}
+The source code used to run the Monte Carlo simulations and generate the figures in this report is available on GitHub:
+\begin{center}
+    \url{https://github.com/giacomo-cicala/Ising-2D}
+\end{center}
+
+\end{document}
