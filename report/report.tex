@@ -15,171 +15,163 @@
 
 \graphicspath{{./images/}}
 
-\title{Computational Physics Laboratory Report:\\The 2-D Ising Model}
+\title{Computational Physics Laboratory Report:\\The Hydrogen Atom With VMC}
 \author{Giacomo Cicala}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\section{Introduction}
-This report analyzes the behavior of a spin lattice in the absence of an external magnetic field, as described by the Ising model:
+\begin{abstract}
+    The variational Monte Carlo (VMC) method is a powerful computational technique used to estimate the ground state energy of quantum systems. In this report, we apply the VMC method to study the hydrogen atom.
+\end{abstract}
+
+\section{Introduction and goals}
+The hydrogen atom is a fundamental system in quantum mechanics, consisting of a single electron bound to a proton by the Coulomb force. In Hartree atomic units and radial coordinates, the Hamiltonian of the hydrogen atom is given by:
 \begin{equation}
-    E = -J \sum_{\langle i,j \rangle} s_i s_j
+    H = -\frac{1}{2}(\dv[2]{}{r} + \frac{2}{r}) - \frac{1}{r}
 \end{equation}
-where $s_i = \pm 1$ and the spins are arranged on a two-dimensional square lattice with dimensions $L \times L = 30 \times 30$. The system is studied in the canonical ensemble at several temperatures using Monte Carlo simulations, the Metropolis algorithm with single-spin-flip dynamics, and periodic boundary conditions (PBC).
 
-The macroscopic quantities monitored as the system evolves toward equilibrium include:
 
+Given a trial wave function of the form
+\begin{equation}
+    \psi_{\alpha}(r) = e^{-\alpha r}
+\end{equation}
+the goal of this project is to find the optimal variational parameter $\alpha$ that minimizes the energy of the system, and the minimum energy itself.
+To do so, we can directly minimize the energy as a function of $\alpha$, or we can search for the parameter $\alpha$ corresponding to a zero variance of the energy. The latter approach is based on the fact that the quantum variance of the energy is zero for an exact eigenstate of the Hamiltonian, wich we know is cointained in the set of trial wave functions we are considering.
+
+The mean energy of the system can be computed as the expectation value of the Hamiltonian with respect to the trial wave function:
+\begin{equation}
+    \expval{E_L(\alpha)} = \int_{\mathbb{R}^3}\frac{\psi_{\alpha}^2(r)}{\braket{\psi_{\alpha}}}E_L(\mathbf{r}, \alpha )\,d \mathbf{r}
+\end{equation}
+where $E_L(\mathbf{r}, \alpha )$ is the local energy, defined as:
+\begin{equation}
+    E_L(\mathbf{r}, \alpha ) = \frac{H\psi_{\alpha}(\mathbf{r})}{\psi_{\alpha}(\mathbf{r})} = -\frac{1}{2}(\alpha^2 - \frac{2\alpha}{r}) - \frac{1}{r}
+\end{equation}
+As a consequence, the variance of the energy can be computed as:
+\begin{equation}
+    \Delta E_L(\mathbf{r}, \alpha )^2 = \expval{(E_L(\mathbf{r}, \alpha ))^2} - \expval{E_L(\mathbf{r}, \alpha )}^2
+\end{equation}
+
+
+
+\section{Simulation and results}
+The simulation is done by following to different approaches:
 \begin{itemize}
-    \item \textbf{Mean magnetization per spin:}
-          \begin{equation}
-              \frac{\langle M \rangle}{N} = \frac{1}{N} \left\langle \sum_{i=1}^{N} s_i \right\rangle
-          \end{equation}
-
-    \item \textbf{Mean absolute magnetization per spin:}
-          \begin{equation}
-              \frac{\langle |M| \rangle}{N} = \frac{1}{N} \left\langle \left| \sum_{i=1}^{N} s_i \right| \right\rangle
-          \end{equation}
-
-    \item \textbf{Mean internal energy per spin:}
-          \begin{equation}
-              \frac{\langle E \rangle}{N} = -\frac{J}{N} \left\langle \sum_{\langle i,j \rangle} s_i s_j \right\rangle
-          \end{equation}
-
-    \item \textbf{Specific heat per spin:} obtained from energy fluctuations:
-          \begin{equation}
-              c = \frac{\langle E^2 \rangle - \langle E \rangle^2}{k_B T^2 N}
-          \end{equation}
-
-    \item \textbf{Magnetic susceptibility per spin:} obtained from magnetization fluctuations:
-          \begin{equation}
-              \tilde{\chi} = \frac{\langle M^2 \rangle - \langle |M| \rangle^2}{k_B T N}
-          \end{equation}
+    \item implement the VMC exploiting the spherical symmetry of system, that is using a metropolis algorithm in 1-D for importance sampling.
+    \item implement the VMC naively using a 3-D step for the metropolis algorithm.
 \end{itemize}
 
-\section{Objectives}
-The simulation is divided into five main tasks:
 
-\begin{enumerate}
-    \item \textbf{Energy and magnetization with single flips:} Study the mean energy per spin $\langle E \rangle / N$ and the mean magnetization $\langle M \rangle / N$ (and its absolute value) as functions of temperature $T$, from $1$ to $4$ in steps of $\Delta T = 0.05$ (in internal units $J=k_B=1$). For this task, a Monte Carlo step is a single attempted spin flip ($N_{\text{tot}}=900,000$ total steps).
-
-    \item \textbf{Magnetic susceptibility:} Calculate the magnetic susceptibility per spin $\tilde{\chi}$ over the same temperature range using magnetization fluctuations.
-
-    \item \textbf{Specific heat:} Calculate the specific heat per spin $c$ with two independent methods: energy fluctuations and the numerical derivative $\pdv{\ev{E}}{T}$.
-
-    \item \textbf{Energy and magnetization with complete sweeps:} Repeat the calculation of $\langle E \rangle / N$ and $\langle M \rangle / N$, defining a Monte Carlo step as one sequential sweep over the full lattice, for $1000$ sweeps.
-
-    \item \textbf{Autocorrelation function:} Calculate the energy autocorrelation function $C_c(t)$ at $T = 2$, comparing single-flip dynamics with complete-sweep dynamics.
-\end{enumerate}
-
-\section{Results}
-\subsection{Energy and magnetization with single flips}
-For each temperature, the quantities of interest $A$ are calculated as time averages. The first $N_{\text{therm}}=90,000$ Monte Carlo steps are discarded for thermalization, leaving $N_{\text{mis}} = N_{\text{tot}} - N_{\text{therm}}$ measurement steps. The averages are then averaged over $N_{\text{seed}}=10$ independent seeds:
-\begin{equation}
-    \langle A\rangle = \frac{1}{N_{\text{seed}}} \sum_{s=1}^{N_{\text{seed}}} \left( \frac{1}{N_{\text{mis}} } \sum_{t =0}^{N_{\text{mis}} - 1} A^{(s)}(t) \right)
-\end{equation}
-The uncertainty at each point is
-\begin{equation}
-    \sigma_{\langle A \rangle} = \sqrt{\frac{1}{N_{\text{seed}}(N_{\text{seed}} - 1)} \sum_{s=1}^{N_{\text{seed}}} \left( \bar{A}_s - \langle A \rangle \right)^2}
-\end{equation}
-where $\bar{A}_s$ is the mean value for seed $s$.
-
-The mean magnetization is shown in absolute value because sufficiently long runs can contain global spin reversals below the critical temperature in a finite system, producing a cancellation in the signed mean. The results are summarized in \cref{fig:energy_magnetization_single_flip}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point1_energy_magnetization.pdf}
-    \caption{Mean energy per spin (left) and mean absolute magnetization per spin (right) as functions of temperature in internal units $J=k_B=1$, when one Monte Carlo step corresponds to one attempted spin flip. Results are averaged over $N_{\text{seed}} = 10$ independent simulations.}
-    \label{fig:energy_magnetization_single_flip}
-\end{figure}
-\FloatBarrier
-
-\subsection{Magnetic susceptibility}
-As stated above, the magnetic susceptibility is meaningful when the mean absolute magnetization is used. The simulation parameters are identical to those of the preceding task; the result is shown in \cref{fig:susceptibility}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point2_susceptibility.pdf}
-    \caption{Magnetic susceptibility per spin as a function of temperature (internal units $J=k_B=1$), averaged over $N_{\text{seed}} = 10$ independent simulations.}
-    \label{fig:susceptibility}
-\end{figure}
-\FloatBarrier
-
-\subsection{Specific heat}
-\Cref{fig:specific_heat} shows the specific heat as a function of temperature, calculated both from energy fluctuations and from a symmetric numerical temperature derivative.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point3_specific_heat.pdf}
-    \caption{Specific heat calculated from energy fluctuations (purple) and by numerical differentiation with respect to temperature (yellow), averaged over $N_{\text{seed}} = 10$ independent simulations.}
-    \label{fig:specific_heat}
-\end{figure}
-\FloatBarrier
-
-\subsection{Energy and magnetization with complete sweeps}
-In this task, a Monte Carlo step is one sequential sweep over the full lattice. The simulation contains $N_{\text{tot}}=1000$ sweeps and discards $N_{\text{therm}} = 200$ steps. The mean energy per spin and mean absolute magnetization per spin are shown in \cref{fig:sweep}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point4_sweep.pdf}
-    \caption{Mean energy per spin (left) and mean absolute magnetization per spin (right) as functions of temperature in internal units $J=k_B=1$, when one Monte Carlo step is a complete sweep of spin-flip attempts over the lattice. Results are averaged over $N_{\text{seed}} = 10$ independent simulations.}
-    \label{fig:sweep}
-\end{figure}
-\FloatBarrier
-
-\subsection{Energy autocorrelation}
-The energy autocorrelation function is defined as:
-\begin{equation}
-    \begin{aligned}
-        C_c(\tau) & = \frac{\ev{\delta E(t) \delta E(t + \tau)}}{\ev{(\delta E(t))^2}}                          \\
-                  & = \frac{\ev{(E(t) - \ev{E(t)})(E(t + \tau) - \ev{E(t + \tau)})}}{\ev{(E(t) - \ev{E(t)})^2}}
-        \label{eq:corr}
-    \end{aligned}
-\end{equation}
-In the stationary-state approximation $\ev{E(t)} = \ev{E(t')}= \bar{E}$, which is applicable after discarding the first $N_{\text{therm}}$ steps,
-\begin{equation}
-    \bar{E} = \frac{1}{N_{\text{mis}}} \sum_{t = 0}^{N_{\text{mis}}-1} E(t)
-\end{equation}
-and \cref{eq:corr} becomes
-\begin{equation}
-    C_c(\tau)= \frac{\frac{1}{N_{\text{mis}} - \tau} \sum_{t = 0}^{N_{\text{mis}} - \tau - 1} \left(E(t) - \bar{E}\right)\left(E(t + \tau) - \bar{E}\right)}{\frac{1}{N_{\text{mis}}} \sum_{t = 0}^{N_{\text{mis}} - 1} \left(E(t) - \bar{E}\right)^2}
-\end{equation}
-The correlation values are averaged over $N_{\text{seed}}=10$ seeds:
-\begin{equation}
-    C_c(\tau) = \frac{1}{N_{\text{seed}}} \sum_{s = 1}^{N_{\text{seed}}} C_c^{(s)}
-\end{equation}
-
-\Cref{fig:autocorrelation} compares the correlation functions obtained with the two Monte Carlo step definitions at $T=2$.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point5_autocorrelation.pdf}
-    \caption{Normalized energy autocorrelation function $C_c(\tau)$ at $T = 2$ (in internal units $J = k_B = 1$), averaged over $N_{\text{seed}} = 10$ independent simulations. The single-spin-flip dynamics (blue) are compared with complete-lattice-sweep dynamics (red).}
-    \label{fig:autocorrelation}
-\end{figure}
-\FloatBarrier
-
-To calculate the autocorrelation time $\tau_c$, a linear fit was applied to the data in logarithmic scale, as shown in \cref{fig:autocorrelation_fit}. Appropriate fitting ranges give:
+The Markov chains for the importance sampling are generated with length \texttt{nmc\_steps}. The only difference between the two approaches is in the proposal step and in the acceptance weight:
 \begin{itemize}
-    \item $\tau_c^{\text{flip}} = (5.562 \pm 0.007)$ sweeps for single-spin-flip dynamics
-    \item $\tau_c^{\text{sweep}} = (1.67 \pm 0.08)$ sweeps for complete-sweep dynamics
+    \item In \texttt{metropolis\_1d} the step is a scalar, and negative proposed
+          radii are rejected. The acceptance weight includes the radial volume
+          element:
+          \begin{equation}
+              w_{\mathrm{1D}} =
+              \left(\frac{r_{\mathrm{trial}}}{r_{\mathrm{current}}}\right)^2
+              \left(\frac{\psi_{\alpha}(r_{\mathrm{trial}})}
+              {\psi_{\alpha}(r_{\mathrm{current}})}\right)^2 .
+          \end{equation}
+    \item In \texttt{metropolis\_3d}, the step is a vector and the acceptance weight is
+          \begin{equation}
+              w_{\mathrm{3D}} =
+              \left(\frac{\psi_{\alpha}(\lVert\mathbf r_{\mathrm{trial}}\rVert)}
+              {\psi_{\alpha}(\lVert\mathbf r_{\mathrm{current}}\rVert)}\right)^2 .
+          \end{equation}
+\end{itemize}
+Moreover, the size of the proposal step is tuned differently in order to achieve an acceptance ratio of approximately $40\%$ in each of the approaches.
+
+With $i=\texttt{n\_eq},\ldots,\texttt{nmc\_steps}-1$ and
+$w=1,\ldots,\texttt{n\_walkers}$, the per-walker mean and second moment of energy are
+\begin{align}
+    \bar E_w                               & =
+    \frac{1}{N}\sum_i E_L(\alpha,r_{w,i}), &
+    \overline{E^2}_w                       & =
+    \frac{1}{N}\sum_i E_L(\alpha,r_{w,i})^2.
+\end{align}
+The reported energy and quantum variance average these estimates over
+walkers:
+\begin{align}
+    \expval{E}   & = \frac{1}{n_{\mathrm{walkers}}}\sum_w \bar E_w, &
+    \expval{E^2} & =
+    \frac{1}{n_{\mathrm{walkers}}}\sum_w \overline{E^2}_w,
+\end{align}
+\begin{equation}
+    \sigma_{\mathrm{quant}}^2 = \expval{E^2} - \expval E^2.
+\end{equation}
+The reported energy uncertainty is the standard error estimated from the
+walker means:
+\begin{equation}
+    \sigma_{\bar E} =
+    \sqrt{\frac{\sum_w(\bar E_w-\expval E)^2}
+        {n_{\mathrm{walkers}}(n_{\mathrm{walkers}}-1)}}.
+\end{equation}
+
+
+\subsection{1-D radial  approach}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_energy_vs_a.pdf}
+    \caption{Mean local energy $\langle E_L\rangle$ (Hartree) versus the
+    variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.800$ to
+    $1.195$ in steps of $0.005$. Error bars show the standard error across
+    walkers. The minimum, $-0.500000$ Hartree at $\alpha=1.000$, is the
+    hydrogen ground-state energy.}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_variance_vs_a.pdf}
+    \caption{Quantum variance $\langle E_L^2\rangle-\langle E_L\rangle^2$
+    (Hartree$^2$) versus $\alpha$, scanned from $0.800$ to $1.195$ in steps of
+    $0.005$. Its zero at $\alpha=1.000$ indicates that the trial state is an
+    energy eigenstate.}
+\end{figure}
+\FloatBarrier
+
+
+
+\subsection{3-D approach}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_energy_vs_a_3d.pdf}
+    \caption{Mean local energy $\langle E_L\rangle$ (Hartree) versus the
+    variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.800$ to
+    $1.195$ in steps of $0.005$. Error bars show the standard error across
+    walkers. The minimum, $-0.500000$ Hartree at $\alpha=1.000$, is the
+    hydrogen ground-state energy.}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_variance_vs_a_3d.pdf}
+    \caption{Quantum variance $\langle E_L^2\rangle-\langle E_L\rangle^2$
+    (Hartree$^2$) versus $\alpha$, scanned from $0.800$ to $1.195$ in steps of
+    $0.005$. Its zero at $\alpha=1.000$ indicates that the trial state is an
+    energy eigenstate.}
+\end{figure}
+\FloatBarrier
+
+\subsection{Parameters used}
+The meaningfull parameters used for the simulations are the following:
+\begin{itemize}
+    \item \texttt{nmc\_steps} (Monte Carlo steps per walker): $100000$.
+    \item \texttt{n\_eq} (discarded equilibration steps): $10000$.
+    \item \texttt{n\_walkers}: $50$.
+    \item Random-number generators: seed $777$
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{point5_autocorrelation_fit.pdf}
-    \caption{Normalized energy autocorrelation function $C_c(\tau)$ at $T = 2$ (in internal units $J = k_B = 1$) on a logarithmic scale, averaged over $N_{\text{seed}} = 10$ independent simulations. The dashed lines show fits for single-spin-flip dynamics (blue) and complete-sweep dynamics (red), using fitting ranges $[0,14]$ and $[0,8]$, respectively.}
-    \label{fig:autocorrelation_fit}
-\end{figure}
-\FloatBarrier
-
-The complete-sweep dynamics produce a shorter autocorrelation time because spins are updated sequentially rather than chosen randomly as in single-spin-flip dynamics.
 
 \section*{Source code}
 The source code used to run the Monte Carlo simulations and generate the figures in this report is available on GitHub:
 \begin{center}
-    \url{https://github.com/giacomo-cicala/Ising-2D}
+    \url{https://github.com/giacomo-cicala/H_atom_VMC.git}
 \end{center}
 
 \end{document}
