@@ -10,8 +10,8 @@ parameter and compares radial 1-D and Cartesian 3-D Metropolis sampling.
 .
 ├── requirements.txt       # Python dependencies
 ├── simulation/
-│   ├── H_VMC.py           # VMC methods and estimators
-│   └── H_VMC.ipynb        # Parameter scans and plots
+│   ├── H_VMC.py           # source code
+│   └── H_VMC.ipynb        # notebook for analysis
 └── report/
     ├── report.tex         # Report source
     └── images/            # Generated plots
