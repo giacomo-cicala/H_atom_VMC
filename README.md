@@ -16,7 +16,7 @@ $E=-0.5$ Hartree.
 ├── README.md
 ├── requirements.txt       # Python dependencies
 ├── simulation/
-│   ├── H_VMC.py           # VMC sampling and energy calculations
+│   ├── H_VMC.py           # source code
 │   └── H_VMC.ipynb        # simulation, plots, and analysis
 └── report/
     ├── .latexmkrc         # LaTeX output configuration
