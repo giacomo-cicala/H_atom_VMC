@@ -34,11 +34,4 @@ python3 -m venv env
 env/bin/python -m pip install -r requirements.txt
 ```
 
-Run the notebook cells to generate the plot PDFs in `report/images/`. Compile
-the report from its directory with:
-
-```sh
-cd report
-latexmk -pdf report.tex
-```
 
