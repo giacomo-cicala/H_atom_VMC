@@ -11,7 +11,7 @@ def psi_0(r, a):
 def metropolis_1d(trial_wf, par, rng, nmc_steps=1000, verbose=False):
     xi = np.zeros(nmc_steps, dtype=np.float64)
     xi[0] = par
-    delta = par * 2.5
+    delta = 1 / par * 2.5
     accepted = 0
 
     for n in range(nmc_steps - 1):
@@ -41,7 +41,7 @@ def metropolis_1d(trial_wf, par, rng, nmc_steps=1000, verbose=False):
 def metropolis_3d(trial_wf, par, rng, nmc_steps=1000, verbose=False):
     xi = np.zeros((nmc_steps, 3), dtype=np.float64)
     xi[0] = np.array([par, 0.0, 0.0])
-    delta = par * 1.5
+    delta = 1 / par * 1.5
     accepted = 0
 
     for n in range(nmc_steps - 1):

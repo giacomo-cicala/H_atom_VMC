@@ -23,13 +23,14 @@
 \maketitle
 
 \begin{abstract}
-    The variational Monte Carlo (VMC) method is a powerful computational technique used to estimate the ground state energy of quantum systems. In this report, we apply the VMC method to study the hydrogen atom.
+    The variational Monte Carlo (VMC) method is a powerful computational technique used to estimate the ground state energy of quantum systems. In this report, we apply the VMC method to study the hydrogen atom. We recover the exact ground-state energy, $-0.5$ Hartree,
+    at $\alpha = 1$, and compare 1-D and 3-D sampling.
 \end{abstract}
 
 \section{Introduction and goals}
 The hydrogen atom is a fundamental system in quantum mechanics, consisting of a single electron bound to a proton by the Coulomb force. In Hartree atomic units and radial coordinates, the Hamiltonian of the hydrogen atom is given by:
 \begin{equation}
-    H = -\frac{1}{2}(\dv[2]{}{r} + \frac{2}{r}) - \frac{1}{r}
+    H = -\frac{1}{2}\left(\frac{d^2}{dr^2} + \frac{2}{r}\frac{d}{dr}\right) - \frac{1}{r}
 \end{equation}
 
 
@@ -38,7 +39,7 @@ Given a trial wave function of the form
     \psi_{\alpha}(r) = e^{-\alpha r}
 \end{equation}
 the goal of this project is to find the optimal variational parameter $\alpha$ that minimizes the energy of the system, and the minimum energy itself.
-To do so, we can directly minimize the energy as a function of $\alpha$, or we can search for the parameter $\alpha$ corresponding to a zero variance of the energy. The latter approach is based on the fact that the quantum variance of the energy is zero for an exact eigenstate of the Hamiltonian, wich we know is cointained in the set of trial wave functions we are considering.
+To do so, we can directly minimize the energy as a function of $\alpha$, or we can search for the parameter $\alpha$ corresponding to a zero variance of the energy. The latter approach is based on the fact that the quantum variance of the energy is zero for an exact eigenstate of the Hamiltonian, which we know is contained in the set of trial wave functions we are considering.
 
 The mean energy of the system can be computed as the expectation value of the Hamiltonian with respect to the trial wave function:
 \begin{equation}
@@ -50,22 +51,22 @@ where $E_L(\mathbf{r}, \alpha )$ is the local energy, defined as:
 \end{equation}
 As a consequence, the variance of the energy can be computed as:
 \begin{equation}
-    \Delta E_L(\mathbf{r}, \alpha )^2 = \expval{(E_L(\mathbf{r}, \alpha ))^2} - \expval{E_L(\mathbf{r}, \alpha )}^2
+    \Delta E_L( \alpha )^2 = \expval{(E_L(\mathbf{r}, \alpha ))^2} - \expval{E_L(\mathbf{r}, \alpha )}^2
 \end{equation}
 
 
 
 \section{Simulation and results}
-The simulation is done by following to different approaches:
+The simulation is done by following two different approaches:
 \begin{itemize}
-    \item implement the VMC exploiting the spherical symmetry of system, that is using a metropolis algorithm in 1-D for importance sampling.
-    \item implement the VMC naively using a 3-D step for the metropolis algorithm.
+    \item implement the VMC exploiting the spherical symmetry of the system, that is using a Metropolis algorithm in 1-D for importance sampling.
+    \item implement the VMC naively using a 3-D step for the Metropolis algorithm.
 \end{itemize}
 
 
 The Markov chains for the importance sampling are generated with length \texttt{nmc\_steps}. The only difference between the two approaches is in the proposal step and in the acceptance weight:
 \begin{itemize}
-    \item In \texttt{metropolis\_1d} the step is a scalar, and negative proposed
+    \item In \texttt{Metropolis\_1d} the step is a scalar, and negative proposed
           radii are rejected. The acceptance weight includes the radial volume
           element:
           \begin{equation}
@@ -74,7 +75,7 @@ The Markov chains for the importance sampling are generated with length \texttt{
               \left(\frac{\psi_{\alpha}(r_{\mathrm{trial}})}
               {\psi_{\alpha}(r_{\mathrm{current}})}\right)^2 .
           \end{equation}
-    \item In \texttt{metropolis\_3d}, the step is a vector and the acceptance weight is
+    \item In \texttt{Metropolis\_3d}, the step is a vector and the acceptance weight is
           \begin{equation}
               w_{\mathrm{3D}} =
               \left(\frac{\psi_{\alpha}(\lVert\mathbf r_{\mathrm{trial}}\rVert)}
@@ -107,63 +108,95 @@ walker means:
     \sigma_{\bar E} =
     \sqrt{\frac{\sum_w(\bar E_w-\expval E)^2}
         {n_{\mathrm{walkers}}(n_{\mathrm{walkers}}-1)}}.
+    \label{eq:walker_std}
 \end{equation}
 
-
 \subsection{1-D radial  approach}
-
+For the approach exploiting the spherical symmetry of the system, we get the minimum energy by scanning the variational parameter $\alpha$ from $0.800$ to $1.195$ in steps of $0.005$. We find the minimum of the energy  (\cref{fig:energy_vs_a}), and simultaneously
+the zero of the quantum variance (\cref{fig:variance_vs_a}), at
+\begin{equation*}
+    E_{\mathrm{min}} = -0.5 \text{ Hartree}, \qquad
+    \alpha_{\mathrm{min}} = 1 \text{ Bohr}^{-1}.
+\end{equation*}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_energy_vs_a.pdf}
+    \includegraphics[width=0.9\textwidth]{images/hydrogen_vmc_energy_vs_a.pdf}
     \caption{Mean energy $\langle E\rangle$ (Hartree) versus the
-        variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.800$ to
+        variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.8$ to
         $1.195$ in steps of $0.005$. Error bars show the standard error across
-        walkers. The minimum, $-0.500000$ Hartree at $\alpha=1.000$, is the
+        walkers. The minimum, $-0.5$ Hartree at $\alpha=1$, is the
         hydrogen ground-state energy.}
+    \label{fig:energy_vs_a}
 \end{figure}
 \FloatBarrier
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_variance_vs_a.pdf}
+    \includegraphics[width=0.9\textwidth]{images/hydrogen_vmc_variance_vs_a.pdf}
     \caption{Quantum variance $\langle E^2\rangle-\langle E\rangle^2$
-        (Hartree$^2$) versus $\alpha$, scanned from $0.800$ to $1.195$ in steps of
-        $0.005$. Its zero at $\alpha=1.000$ indicates that the trial state is an
+        (Hartree$^2$) versus $\alpha$, scanned from $0.8$ to $1.195$ in steps of
+        $0.005$. Its zero at $\alpha=1$ indicates that the trial state is an
         energy eigenstate.}
+    \label{fig:variance_vs_a}
 \end{figure}
 \FloatBarrier
 
+At this value of $\alpha$ the local energy is constant,
+$E_L = -1/2$, so the statistical uncertainty on the energy
+vanishes (within machine precision). Since a vanishing
+quantum variance identifies an exact eigenstate, no
+uncertainty related to the mesh spacing needs to be
+assigned to $\alpha_{\mathrm{min}}$.
 
 
 \subsection{3-D approach}
+Also in this case, as expected, we obtain the same results (\cref{fig:energy_vs_a_3d}):
+\begin{equation*}
+    E_\mathrm{min} = -0.5\text{ Hartree} \qquad \alpha_\mathrm{min} = 1.0\text{ Bohr}^{-1}
+\end{equation*}
+with an error on the energy matching the machine precision, and the quantum variance is exactly zero at the same value of $\alpha$ (\cref{fig:variance_vs_a_3d}).
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_energy_vs_a_3d.pdf}
+    \includegraphics[width=0.9\textwidth]{images/hydrogen_vmc_energy_vs_a_3d.pdf}
     \caption{Mean local energy $\langle E\rangle$ (Hartree) versus the
-        variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.800$ to
+        variational parameter $\alpha$ (Bohr$^{-1}$), scanned from $0.8$ to
         $1.195$ in steps of $0.005$. Error bars show the standard error across
-        walkers. The minimum, $-0.500000$ Hartree at $\alpha=1.000$, is the
+        walkers. The minimum, $-0.5$ Hartree at $\alpha=1$, is the
         hydrogen ground-state energy.}
+    \label{fig:energy_vs_a_3d}
 \end{figure}
 \FloatBarrier
 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{images/hydrogen_vmc_variance_vs_a_3d.pdf}
-    \caption{Quantum variance $\sigma_{quant}^2$
+    \includegraphics[width=0.9\textwidth]{images/hydrogen_vmc_variance_vs_a_3d.pdf}
+    \caption{Quantum variance $\sigma_{\mathrm{quant}}^2$
         (Hartree$^2$) versus $\alpha$, scanned from $0.800$ to $1.195$ in steps of
         $0.005$. Its zero at $\alpha=1.000$ indicates that the trial state is an
         energy eigenstate.}
+    \label{fig:variance_vs_a_3d}
 \end{figure}
 \FloatBarrier
 
+The error bars are larger in the 3-D approach. This can be
+attributed to a longer autocorrelation time: $E_L$ depends
+only on $r$, while part of each 3-D step is tangential and
+mainly changes the angular position. The local energy
+therefore changes less from one step to the next, which
+increases the correlation between samples and hence the
+standard error \cref{eq:walker_std}, as it already
+accounts for this effect. The 1-D approach is thus more
+efficient for the same number of Monte Carlo steps.
+
+
 \subsection{Parameters used}
-The meaningfull parameters used for the simulations are the following:
+The meaningful parameters used for the simulations are the following:
 \begin{itemize}
     \item \texttt{nmc\_steps} (Monte Carlo steps per walker): $100000$.
     \item \texttt{n\_eq} (discarded equilibration steps): $10000$.
-    \item \texttt{n\_walkers}: $50$.
+    \item \texttt{n\_walkers}: $30$.
     \item Random-number generators: seed $777$
 \end{itemize}
 
